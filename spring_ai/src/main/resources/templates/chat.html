@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Classic Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f3efe8 0%, #e7e0d2 100%);
+            font-family: Georgia, 'Times New Roman', serif;
+        }
+        .chat-shell {
+            background: rgba(255,255,255,0.82);
+            backdrop-filter: blur(2px);
+            border: 1px solid #d7cbb3;
+            box-shadow: 0 10px 30px rgba(78, 60, 30, 0.15);
+        }
+        .bubble-user {
+            background: #1f2937;
+            color: #f9fafb;
+        }
+        .bubble-bot {
+            background: #f3ead7;
+            color: #2f2a25;
+            border: 1px solid #e1d2af;
+        }
+        .input-classic {
+            border: 1px solid #c8b899;
+            background: #fffdf9;
+        }
+        .button-classic {
+            background: linear-gradient(180deg, #313c4f 0%, #232d3d 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="chat-shell w-full max-w-3xl rounded-2xl overflow-hidden">
+        <header class="px-6 py-5 border-b border-[#e3d7bc] bg-[#f7f1e7]">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.25em] text-slate-500">Classic support</p>
+                    <h1 class="text-2xl font-bold text-slate-800">Chat Assistant</h1>
+                </div>
+                <div class="rounded-full border border-[#d7c08e] bg-[#f3ead7] px-3 py-1 text-xs font-medium text-slate-700">
+                    Online
+                </div>
+            </div>
+        </header>
+
+        <div id="chatBox" class="h-[420px] overflow-y-auto bg-[#faf7f2] p-5 space-y-4">
+            <div class="flex justify-start">
+                <div class="bubble-bot max-w-[80%] rounded-2xl rounded-tl-none px-4 py-3 text-sm leading-6">
+                    Hello! Ask me anything and I will help.
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-[#e3d7bc] bg-[#f7f1e7] p-4">
+            <form id="chatForm" class="flex gap-3">
+                <input
+                    id="messageInput"
+                    type="text"
+                    placeholder="Type your message..."
+                    class="input-classic flex-1 rounded-xl px-4 py-3 text-base text-slate-800 outline-none focus:ring-2 focus:ring-[#c7b085]"
+                    autocomplete="off"
+                />
+                <button type="submit" class="button-classic rounded-xl px-5 py-3 text-sm font-semibold shadow-md hover:brightness-110 transition">
+                    Send
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('chatForm');
+        const input = document.getElementById('messageInput');
+        const chatBox = document.getElementById('chatBox');
+
+        function addMessage(text, sender) {
+            const wrap = document.createElement('div');
+            wrap.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+            const bubble = document.createElement('div');
+            bubble.className = sender === 'user'
+                ? 'bubble-user max-w-[80%] rounded-2xl rounded-tr-none px-4 py-3 text-sm leading-6'
+                : 'bubble-bot max-w-[80%] rounded-2xl rounded-tl-none px-4 py-3 text-sm leading-6';
+            bubble.textContent = text;
+            wrap.appendChild(bubble);
+            chatBox.appendChild(wrap);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+            input.disabled = true;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+                const reply = data.reply || 'Sorry, I could not answer that right now.';
+                addMessage(reply, 'bot');
+            } catch (error) {
+                addMessage('Sorry, the server is not responding right now.', 'bot');
+            } finally {
+                input.disabled = false;
+                input.focus();
+            }
+        });
+    </script>
+</body>
+</html>
